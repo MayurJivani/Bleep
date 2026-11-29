@@ -252,3 +252,36 @@ describe('privacy', () => {
     expect(r.players.map(p => p.id)).toEqual(['b']);
   });
 });
+
+describe('chat and live picks', () => {
+  it('lobby chat is room-wide, game chat stays in the channel and off the console', () => {
+    const r = E.createRoom('C');
+    for (const n of ['a', 'b', 'c', 'd']) E.join(r, n, `t${n}`, n);
+    E.say(r, 'a', '  hello   all ');
+    expect(() => E.say(r, 'a', '   ')).toThrow(/Empty/);
+    ['a', 'b', 'c', 'd'].forEach((n, i) => E.setTeam(r, n, (i % 2) as E.Team));
+    E.start(r, 'a', seeded());
+    E.say(r, 'a', 'secret plan');
+    expect(E.view(r, 'c').chat.map(m => m.text)).toEqual(['hello all', 'secret plan']);
+    expect(E.view(r, 'b').chat.map(m => m.text)).toEqual(['hello all']);
+    expect(E.view(r, null).chat).toEqual([]);
+    for (let i = 0; i < E.CHAT_KEEP + 5; i++) E.say(r, 'a', `m${i}`);
+    expect(r.chat).toHaveLength(E.CHAT_KEEP);
+  });
+
+  it('shares in-progress picks with teammates only, for the current step', () => {
+    const r = setup(3);
+    encryptBoth(r);
+    const [d1, d2] = E.members(r, 0).filter(p => p.id !== g(r).encryptors[0]).map(p => p.id);
+    expect(() => E.sharePick(r, d1, [1, 1])).toThrow(/Bad/);
+    expect(() => E.sharePick(r, d1, [1, 2, 3, 4])).toThrow(/Bad/);
+    E.sharePick(r, d1, [3, 1]);
+    expect(E.view(r, d2).picks).toEqual([{ id: d1, digits: [3, 1] }]);
+    expect(E.view(r, d1).picks).toEqual([]);
+    expect(E.view(r, E.members(r, 1)[0].id).picks).toEqual([]);
+    expect(E.view(r, null).picks).toEqual([]);
+    E.submitGuess(r, d2, g(r).codes[0]);
+    E.advance(r, 'p0', E.stepKey(g(r)), seeded());
+    expect(E.view(r, d2).picks).toEqual([]); // stale after the step moves on
+  });
+});

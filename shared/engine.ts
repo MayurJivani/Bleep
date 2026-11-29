@@ -34,7 +34,13 @@ export interface Game {
   result: { winner: Team | null; reason: string; tiebreak?: [number, number] } | null;
 }
 
-export interface Room { code: string; host: string | null; players: Player[]; game: Game | null }
+export interface ChatMsg { n: number; from: string; team: Team | null; text: string }
+export interface Room {
+  code: string; host: string | null; players: Player[]; game: Game | null;
+  // optional: rooms saved before chat existed load without them
+  chat?: ChatMsg[];
+  picks?: Record<string, { key: string; digits: number[] }>;
+}
 
 export class RuleError extends Error {}
 const fail = (msg: string): never => { throw new RuleError(msg); };
@@ -245,10 +251,32 @@ export function submitTiebreak(room: Room, id: string, raw: unknown) {
   }
 }
 
+export const CHAT_KEEP = 60;
+
+/** In-game chat stays inside the sender's channel; lobby chat (no game yet) is room-wide. */
+export function say(room: Room, id: string, raw: unknown) {
+  const p = player(room, id);
+  const text = String(raw ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!text) fail('Empty message.');
+  const chat = (room.chat ??= []);
+  chat.push({ n: (chat.at(-1)?.n ?? 0) + 1, from: id, team: room.game ? p.team : null, text });
+  chat.splice(0, chat.length - CHAT_KEEP);
+}
+
+/** A decoder or interceptor shares the code they are building with their channel. */
+export function sharePick(room: Room, id: string, raw: unknown) {
+  const g = game(room);
+  if (g.phase !== 'guess') fail('Not accepting codes now.');
+  if (!Array.isArray(raw) || raw.length > 3 || !raw.every(d => Number.isInteger(d) && d >= 1 && d <= 4) || new Set(raw).size !== raw.length)
+    fail('Bad selection.');
+  (room.picks ??= {})[id] = { key: stepKey(g), digits: [...(raw as number[])] };
+}
+
 export function rematch(room: Room, id: string) {
   if (room.host !== id) fail('Only the host can reset the device.');
   if (room.game?.phase !== 'over') fail('Game still running.');
   room.game = null;
+  room.picks = {}; // step keys repeat in the next game
 }
 
 // ---------- Serialization: the only way state leaves the server ----------
@@ -268,6 +296,8 @@ export interface View {
   result: Game['result']; tiebreakIn: [boolean, boolean];
   secret: { keywords: string[]; code: Code | null; draft: string[]; myClues: string[] | null; teamGuess: Code | null } | null;
   reveal: [string[], string[]] | null;
+  chat: ChatMsg[];
+  picks: { id: string; digits: number[] }[]; // teammates' in-progress codes this step
 }
 
 export function view(room: Room, id: string | null): View {
@@ -310,5 +340,9 @@ export function view(room: Room, id: string | null): View {
       teamGuess: g.phase === 'guess' ? (t === g.active ? g.decode : g.intercept) : null,
     } : null,
     reveal: g?.phase === 'over' ? [[...g.keywords[0]], [...g.keywords[1]]] : null,
+    chat: me ? (room.chat ?? []).filter(m => m.team === null || m.team === t).map(m => ({ ...m })) : [],
+    picks: g && t !== null ? Object.entries(room.picks ?? {})
+      .filter(([pid, x]) => pid !== me!.id && x.key === stepKey(g) && room.players.find(p => p.id === pid)?.team === t)
+      .map(([id, x]) => ({ id, digits: [...x.digits] })) : [],
   };
 }

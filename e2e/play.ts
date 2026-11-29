@@ -98,7 +98,17 @@ try {
       if (step.intercept[t] !== null) {
         const ic = await findRole('LOCK INTERCEPT', 1 - t);
         for (const d of step.intercept[t] ? code : wrong(code)) await ic.keyboard.press(String(d));
-        if (r === 1 && t === 0) await shot(ic, '06-interceptor', true);
+        if (r === 1 && t === 0) {
+          await shot(ic, '06-interceptor', true);
+          const mate = pages.find((p, i) => team(i) === 1 - t && p !== ic)!;
+          await mate.getByLabel("Teammates' picks").waitFor();
+          await mate.getByLabel('Chat message').fill('i think its the moon one');
+          await mate.getByRole('button', { name: 'SEND' }).click();
+          await ic.getByText('i think its the moon one').waitFor();
+          assert(!(await pages[0].content()).includes('moon one'), 'channel chat leaked');
+          await shot(mate, '06b-teammate-picks-chat', true);
+          await mate.setViewportSize({ width: 1440, height: 900 }); await shot(mate, '06c-teammate-desktop', true); await mate.setViewportSize({ width: 390, height: 844 });
+        }
         await ic.getByRole('button', { name: 'LOCK INTERCEPT' }).click();
       }
       const dc = await findRole('LOCK CODE', t);
