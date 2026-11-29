@@ -106,7 +106,10 @@ try {
       const digits = step.decode[t] ? code : wrong(code);
       await dc.locator('[aria-label="Note sheets"] .key').first().waitFor();
       for (const d of digits) await dc.getByRole('button', { name: new RegExp(`^0${d}`) }).first().click();
-      if (r === 0 && t === 0) await shot(dc, '05-decoder', true);
+      if (r === 0 && t === 0) {
+        await shot(dc, '05-decoder', true);
+        await dc.setViewportSize({ width: 1440, height: 900 }); await shot(dc, '05b-decoder-desktop', true); await dc.setViewportSize({ width: 390, height: 844 });
+      }
       // a second click on the same instant from a teammate device is covered in server tests
       await dc.getByRole('button', { name: 'LOCK CODE' }).click();
       const next = t === 0 ? 'CONTINUE · CHANNEL B' : 'END ROUND';

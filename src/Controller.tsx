@@ -43,7 +43,7 @@ function JoinForm({ room, join, error }: { room: string; join: (n: string) => Pr
 }
 
 const Shell = ({ v, online, children, wide }: { v: View; online: boolean; children: React.ReactNode; wide?: boolean }) => (
-  <div className={`body sm:rounded-[28px] rounded-none min-h-dvh sm:min-h-0 mx-auto p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col gap-4 ${wide ? 'max-w-4xl' : 'max-w-md'}`}>
+  <div className={`body sm:rounded-[28px] rounded-none min-h-dvh sm:min-h-0 mx-auto p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col gap-4 ${wide ? 'max-w-4xl' : 'max-w-md lg:max-w-6xl'}`}>
     <div className="flex items-center gap-3">
       <TopStrip v={v} online={online} compact />
     </div>
@@ -154,6 +154,9 @@ function Controller({ v, online }: { v: View; online: boolean }) {
 
   return (
     <Shell v={v} online={online}>
+      {/* desktop: actions left, note sheets right */}
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-8 lg:items-start">
+      <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
         <ChBadge t={t} size="lg" />
         <div className="flex-1">
@@ -170,8 +173,9 @@ function Controller({ v, online }: { v: View; online: boolean }) {
       {v.phase === 'tiebreak' && <Tiebreak v={v} run={run} />}
       {v.phase === 'over' && <Over v={v} run={run} />}
       {msg && <p role="alert" className="mono text-[12px] text-[#B23A16]">{msg}</p>}
+      </div>
 
-      <section className="flex flex-col gap-3 pt-2" aria-label="Note sheets">
+      <section className="flex flex-col gap-3 pt-2 lg:pt-0" aria-label="Note sheets">
         {/* the keypad above already is this sheet while decoding / intercepting */}
         {me.role !== 'decoder' && <>
           <div className="flex items-center gap-2"><ChBadge t={t} /><span className="label">YOUR KEYWORDS · PRIVATE</span></div>
@@ -183,6 +187,7 @@ function Controller({ v, online }: { v: View; online: boolean }) {
         </>}
         <div className="panel p-3 mt-2"><div className="label mb-2">TRANSMISSION LOG</div><Log v={v} /></div>
       </section>
+      </div>
     </Shell>
   );
 }
