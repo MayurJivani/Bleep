@@ -72,8 +72,9 @@ describe('transmission', () => {
     expect(() => E.submitClues(r, e0, ['a', 'b'], 0)).toThrow(/three/);
     expect(() => E.submitClues(r, e0, ['a', ' ', 'c'], 0)).toThrow(/needs a clue/);
     expect(() => E.submitClues(r, e0, ['a', g(r).keywords[0][1].toLowerCase(), 'c'], 0)).toThrow(/keywords/);
-    E.submitClues(r, e0, ['night', 'nature', 'value'], 1000);
-    expect(g(r).clues[0]).toEqual(['NIGHT', 'NATURE', 'VALUE']);
+    for (const bad of ['two words', 'a-b-c', '-a', 'a-', 'a.b']) expect(() => E.submitClues(r, e0, ['a', bad, 'c'], 0)).toThrow(/One word/);
+    E.submitClues(r, e0, ['night', 'well-known', 'value'], 1000);
+    expect(g(r).clues[0]).toEqual(['NIGHT', 'WELL-KNOWN', 'VALUE']);
     expect(g(r).sandEndsAt).toBe(1000 + E.SAND_MS);
     expect(() => E.submitClues(r, e0, ['x', 'y', 'z'], 0)).toThrow(/already/);
     expect(() => E.submitGuess(r, teammate(r, 0), g(r).codes[0])).toThrow(/Not accepting/);

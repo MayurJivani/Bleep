@@ -127,6 +127,8 @@ export function start(room: Room, id: string, rng: Rng) {
 }
 
 const cleanClue = (c: unknown) => String(c ?? '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 32);
+/** One word; a single dash may join two parts (WELL-KNOWN). */
+export const isOneWord = (c: string) => /^[\p{L}\p{N}']+(-[\p{L}\p{N}']+)?$/u.test(c);
 
 function lockClues(g: Game, t: Team, clues: string[]) {
   g.clues[t] = clues;
@@ -142,6 +144,7 @@ export function submitClues(room: Room, id: string, raw: unknown, now: number) {
   if (!Array.isArray(raw) || raw.length !== 3) fail('Transmit exactly three clues.');
   const clues = (raw as unknown[]).map(cleanClue);
   if (clues.some(c => !c)) fail('Every channel needs a clue.');
+  if (!clues.every(isOneWord)) fail('One word per clue. A single dash is allowed.');
   if (clues.some(c => g.keywords[t].includes(c))) fail('A clue cannot be one of your keywords.');
   lockClues(g, t, clues);
   if (g.phase === 'encrypt') g.sandEndsAt = now + SAND_MS;
@@ -159,7 +162,7 @@ export function expireSand(room: Room, now: number): boolean {
   const g = room.game;
   if (!g || g.phase !== 'encrypt' || g.sandEndsAt === null || now < g.sandEndsAt) return false;
   const t: Team = g.clues[0] ? 1 : 0;
-  lockClues(g, t, [0, 1, 2].map(i => (g.keywords[t].includes(g.drafts[t][i]) ? '' : g.drafts[t][i]) || '—'));
+  lockClues(g, t, [0, 1, 2].map(i => (g.keywords[t].includes(g.drafts[t][i]) || !isOneWord(g.drafts[t][i] ?? '') ? '' : g.drafts[t][i]) || '—'));
   return true;
 }
 

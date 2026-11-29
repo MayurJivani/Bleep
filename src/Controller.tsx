@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { Team, View } from '../shared/engine';
-import { MIN_TEAM } from '../shared/engine';
+import { MIN_TEAM, isOneWord } from '../shared/engine';
 import { act, go, useRoom } from './net';
 import { CH, ChBadge, Key, Led, Seg, SegRow, SoundToggle, Ticker, Wordmark, chColor, Signature } from './ui';
 import { HowTo } from './Landing';
@@ -210,12 +210,12 @@ function Encryptor({ v, run }: { v: View; run: Run }) {
   const sand = useSandSeconds(v);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const edit = (i: number, s: string) => {
-    const next = clues.map((c, j) => (j === i ? s.toUpperCase() : c));
+    const next = clues.map((c, j) => (j === i ? s.toUpperCase().replace(/\s/g, '') : c));
     setClues(next);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => act('draft', { clues: next }), 300);
   };
-  const ready = clues.every(c => c.trim());
+  const ready = clues.every(isOneWord);
   const transmit = async () => { setBusy(true); const r = await run('clues', { clues }); setBusy(false); if (r.error) setReview(false); };
 
   return (
@@ -226,7 +226,7 @@ function Encryptor({ v, run }: { v: View; run: Run }) {
           <SegRow text={code.join('')} className="h-20" label={`Your code ${code.join(' ')}`} />
           {sand !== null && <div className="flex flex-col items-end gap-1"><span className="screen-text text-[10px] text-yellow">SAND</span><SegRow text={pad(sand)} color="var(--color-yellow)" className="h-9" /></div>}
         </div>
-        <div className="screen-text text-[11px] text-[#8A8C8E]">ONE CLUE PER DIGIT, IN ORDER. YOUR TEAM HEARS EVERYTHING. SO DO THEY.</div>
+        <div className="screen-text text-[11px] text-[#8A8C8E]">ONE-WORD CLUE PER DIGIT, IN ORDER. ONE DASH ALLOWED. YOUR TEAM HEARS EVERYTHING. SO DO THEY.</div>
       </div>
       <AnimatePresence mode="wait" initial={false}>
         {!review ? (
@@ -235,7 +235,7 @@ function Encryptor({ v, run }: { v: View; run: Run }) {
             {code.map((d, i) => (
               <label key={i} className="flex flex-col gap-1.5">
                 <span className="flex justify-between"><span className="label">CHANNEL {pad(i + 1)}</span><span className="label">KEY {pad(d)} · <b className="text-char">{words[d - 1]}</b></span></span>
-                <input className="field" value={clues[i]} maxLength={32} onChange={e => edit(i, e.target.value)} placeholder="CLUE" autoComplete="off" enterKeyHint={i < 2 ? 'next' : 'done'} />
+                <input className="field" value={clues[i]} maxLength={32} onChange={e => edit(i, e.target.value)} placeholder="ONE WORD" autoComplete="off" aria-invalid={!!clues[i] && !isOneWord(clues[i])} enterKeyHint={i < 2 ? 'next' : 'done'} />
               </label>
             ))}
             <Key on type="submit" disabled={!ready} className="min-h-13 py-3.5 font-bold tracking-[.16em] text-sm">REVIEW TRANSMISSION</Key>
