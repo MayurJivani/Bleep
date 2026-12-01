@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { Team, View } from '../shared/engine';
-import { MIN_TEAM, isOneWord } from '../shared/engine';
+import { MIN_TEAM, encryptorMuted, isOneWord } from '../shared/engine';
 import { act, go, useRoom } from './net';
 import { CH, ChBadge, Key, Led, Seg, SegRow, SoundToggle, Ticker, Wordmark, chColor, Signature } from './ui';
 import { HowTo } from './Landing';
@@ -64,6 +64,7 @@ function Chat({ v }: { v: View }) {
   const last = v.chat.at(-1)?.n;
   useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }); }, [last]);
   const t = v.me!.team, inGame = v.phase !== 'lobby';
+  const muted = encryptorMuted(v.encryptors && { phase: v.phase, encryptors: v.encryptors }, v.me!.id);
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!text.trim()) return;
@@ -87,8 +88,8 @@ function Chat({ v }: { v: View }) {
         ))}
       </ol>
       <form onSubmit={send} className="flex gap-2">
-        <input className="field flex-1 min-w-0" value={text} maxLength={200} onChange={e => setText(e.target.value)} placeholder="MESSAGE" aria-label="Chat message" autoComplete="off" enterKeyHint="send" />
-        <Key dark type="submit" silent className="min-h-11 px-4 text-[11px] font-bold tracking-[.14em]" disabled={!text.trim()}>SEND</Key>
+        <input className="field flex-1 min-w-0" value={muted ? '' : text} maxLength={200} onChange={e => setText(e.target.value)} placeholder={muted ? 'ENCRYPTOR · SILENT' : 'MESSAGE'} aria-label="Chat message" autoComplete="off" enterKeyHint="send" disabled={muted} />
+        <Key dark type="submit" silent className="min-h-11 px-4 text-[11px] font-bold tracking-[.14em]" disabled={muted || !text.trim()}>SEND</Key>
       </form>
       {err && <p role="alert" className="mono text-[12px] text-[#B23A16]">{err}</p>}
     </section>

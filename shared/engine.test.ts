@@ -261,11 +261,13 @@ describe('chat and live picks', () => {
     expect(() => E.say(r, 'a', '   ')).toThrow(/Empty/);
     ['a', 'b', 'c', 'd'].forEach((n, i) => E.setTeam(r, n, (i % 2) as E.Team));
     E.start(r, 'a', seeded());
-    E.say(r, 'a', 'secret plan');
-    expect(E.view(r, 'c').chat.map(m => m.text)).toEqual(['hello all', 'secret plan']);
+    expect(g(r).encryptors[0]).toBe('a');
+    expect(() => E.say(r, 'a', 'its the moon')).toThrow(/silent/);
+    E.say(r, 'c', 'secret plan');
+    expect(E.view(r, 'a').chat.map(m => m.text)).toEqual(['hello all', 'secret plan']);
     expect(E.view(r, 'b').chat.map(m => m.text)).toEqual(['hello all']);
     expect(E.view(r, null).chat).toEqual([]);
-    for (let i = 0; i < E.CHAT_KEEP + 5; i++) E.say(r, 'a', `m${i}`);
+    for (let i = 0; i < E.CHAT_KEEP + 5; i++) E.say(r, 'c', `m${i}`);
     expect(r.chat).toHaveLength(E.CHAT_KEEP);
   });
 

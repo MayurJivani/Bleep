@@ -253,11 +253,16 @@ export function submitTiebreak(room: Room, id: string, raw: unknown) {
 
 export const CHAT_KEEP = 60;
 
+/** This round's encryptors cannot chat until the round's codes are decided. */
+export const encryptorMuted = (g: { phase: Phase; encryptors: string[] } | null | undefined, id: string) =>
+  !!g && ['encrypt', 'guess', 'reveal'].includes(g.phase) && g.encryptors.includes(id);
+
 /** In-game chat stays inside the sender's channel; lobby chat (no game yet) is room-wide. */
 export function say(room: Room, id: string, raw: unknown) {
   const p = player(room, id);
   const text = String(raw ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
   if (!text) fail('Empty message.');
+  if (encryptorMuted(room.game, id)) fail('The encryptor stays silent this round.');
   const chat = (room.chat ??= []);
   chat.push({ n: (chat.at(-1)?.n ?? 0) + 1, from: id, team: room.game ? p.team : null, text });
   chat.splice(0, chat.length - CHAT_KEEP);
