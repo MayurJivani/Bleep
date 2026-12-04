@@ -34,11 +34,9 @@ export interface Game {
   result: { winner: Team | null; reason: string; tiebreak?: [number, number] } | null;
 }
 
-export interface ChatMsg { n: number; from: string; team: Team | null; text: string }
 export interface Room {
   code: string; host: string | null; players: Player[]; game: Game | null;
-  // optional: rooms saved before chat existed load without them
-  chat?: ChatMsg[];
+  // optional: rooms saved before picks existed load without them
   picks?: Record<string, { key: string; digits: number[] }>;
 }
 
@@ -251,23 +249,6 @@ export function submitTiebreak(room: Room, id: string, raw: unknown) {
   }
 }
 
-export const CHAT_KEEP = 60;
-
-/** This round's encryptors cannot chat until the round's codes are decided. */
-export const encryptorMuted = (g: { phase: Phase; encryptors: string[] } | null | undefined, id: string) =>
-  !!g && ['encrypt', 'guess', 'reveal'].includes(g.phase) && g.encryptors.includes(id);
-
-/** In-game chat stays inside the sender's channel; lobby chat (no game yet) is room-wide. */
-export function say(room: Room, id: string, raw: unknown) {
-  const p = player(room, id);
-  const text = String(raw ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
-  if (!text) fail('Empty message.');
-  if (encryptorMuted(room.game, id)) fail('The encryptor stays silent this round.');
-  const chat = (room.chat ??= []);
-  chat.push({ n: (chat.at(-1)?.n ?? 0) + 1, from: id, team: room.game ? p.team : null, text });
-  chat.splice(0, chat.length - CHAT_KEEP);
-}
-
 /** A decoder or interceptor shares the code they are building with their channel. */
 export function sharePick(room: Room, id: string, raw: unknown) {
   const g = game(room);
@@ -301,7 +282,6 @@ export interface View {
   result: Game['result']; tiebreakIn: [boolean, boolean];
   secret: { keywords: string[]; code: Code | null; draft: string[]; myClues: string[] | null; teamGuess: Code | null } | null;
   reveal: [string[], string[]] | null;
-  chat: ChatMsg[];
   picks: { id: string; digits: number[] }[]; // teammates' in-progress codes this step
 }
 
@@ -345,7 +325,6 @@ export function view(room: Room, id: string | null): View {
       teamGuess: g.phase === 'guess' ? (t === g.active ? g.decode : g.intercept) : null,
     } : null,
     reveal: g?.phase === 'over' ? [[...g.keywords[0]], [...g.keywords[1]]] : null,
-    chat: me ? (room.chat ?? []).filter(m => m.team === null || m.team === t).map(m => ({ ...m })) : [],
     picks: g && t !== null ? Object.entries(room.picks ?? {})
       .filter(([pid, x]) => pid !== me!.id && x.key === stepKey(g) && room.players.find(p => p.id === pid)?.team === t)
       .map(([id, x]) => ({ id, digits: [...x.digits] })) : [],

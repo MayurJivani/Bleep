@@ -102,14 +102,7 @@ try {
           await shot(ic, '06-interceptor', true);
           const mate = pages.find((p, i) => team(i) === 1 - t && p !== ic)!;
           await mate.getByLabel("Teammates' picks").waitFor();
-          // this round's encryptor (on either seat) is muted; the other one talks
-          const [talker, listener] = await mate.getByLabel('Chat message').isDisabled() ? [ic, mate] : [mate, ic];
-          assert(await listener.getByLabel('Chat message').isDisabled(), 'encryptor can chat');
-          await talker.getByLabel('Chat message').fill('i think its the moon one');
-          await talker.getByRole('button', { name: 'SEND' }).click();
-          await listener.getByText('i think its the moon one').waitFor();
-          assert(!(await pages[0].content()).includes('moon one'), 'channel chat leaked');
-          await shot(mate, '06b-teammate-picks-chat', true);
+          await shot(mate, '06b-teammate-picks', true);
           await mate.setViewportSize({ width: 1440, height: 900 }); await shot(mate, '06c-teammate-desktop', true); await mate.setViewportSize({ width: 390, height: 844 });
         }
         await ic.getByRole('button', { name: 'LOCK INTERCEPT' }).click();

@@ -133,7 +133,6 @@ io.on('connection', socket => {
       case 'advance': E.advance(room, pid, a.key, Math.random); break;
       case 'tiebreak': E.submitTiebreak(room, pid, a.words); break;
       case 'rematch': E.rematch(room, pid); break;
-      case 'chat': E.say(room, pid, a.text); break;
       case 'pick': E.sharePick(room, pid, a.digits); break;
       case 'leave': E.disconnect(room, pid); E.drop(room, pid); socket.leave(room.code); socket.data = { room: '', pid: null }; break;
       default: throw new E.RuleError('Unknown control.');

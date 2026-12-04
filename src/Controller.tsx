@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { Team, View } from '../shared/engine';
-import { MIN_TEAM, encryptorMuted, isOneWord } from '../shared/engine';
+import { MIN_TEAM, isOneWord } from '../shared/engine';
 import { act, go, useRoom } from './net';
 import { CH, ChBadge, Key, Led, Seg, SegRow, SoundToggle, Ticker, Wordmark, chColor, Signature } from './ui';
 import { HowTo } from './Landing';
@@ -42,13 +42,12 @@ function JoinForm({ room, join, error }: { room: string; join: (n: string) => Pr
   );
 }
 
-const Shell = ({ v, online, children, wide, chat = true }: { v: View; online: boolean; children: React.ReactNode; wide?: boolean; chat?: boolean }) => (
+const Shell = ({ v, online, children, wide }: { v: View; online: boolean; children: React.ReactNode; wide?: boolean }) => (
   <div className={`body sm:rounded-[28px] rounded-none min-h-dvh sm:min-h-0 mx-auto p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col gap-4 ${wide ? 'max-w-4xl' : 'max-w-md lg:max-w-6xl'}`}>
     <div className="flex items-center gap-3">
       <TopStrip v={v} online={online} compact />
     </div>
     {children}
-    {chat && <Chat v={v} />}
     <details className="panel p-3 mt-auto">
       <summary className="label cursor-pointer min-h-11 flex items-center">HOW TO PLAY</summary>
       <HowTo className="gap-4 pt-3 text-[14px]" />
@@ -56,45 +55,6 @@ const Shell = ({ v, online, children, wide, chat = true }: { v: View; online: bo
     <div className="flex items-center justify-between pt-2"><Signature /><SoundToggle /></div>
   </div>
 );
-
-function Chat({ v }: { v: View }) {
-  const [text, setText] = useState('');
-  const [err, setErr] = useState<string | null>(null);
-  const list = useRef<HTMLOListElement>(null);
-  const last = v.chat.at(-1)?.n;
-  useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }); }, [last]);
-  const t = v.me!.team, inGame = v.phase !== 'lobby';
-  const muted = encryptorMuted(v.encryptors && { phase: v.phase, encryptors: v.encryptors }, v.me!.id);
-  const send = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!text.trim()) return;
-    const r = await act('chat', { text });
-    setErr(r.error ?? null);
-    if (!r.error) setText('');
-  };
-  const name = (id: string) => v.players.find(p => p.id === id)?.name ?? '???';
-  return (
-    <section className="panel p-3 flex flex-col gap-2" aria-label="Chat">
-      <div className="flex items-center gap-2">
-        {inGame && t !== null && <ChBadge t={t} />}
-        <span className="label">{inGame ? (t !== null ? `CHANNEL ${CH[t]} CHAT · PRIVATE` : 'CHAT') : 'ROOM CHAT'}</span>
-      </div>
-      <ol ref={list} className="flex flex-col gap-1 max-h-48 overflow-y-auto mono text-[12px]" aria-live="polite">
-        {v.chat.length === 0 && <li className="label py-1">NO MESSAGES</li>}
-        {v.chat.map(m => (
-          <li key={m.n} className="[overflow-wrap:anywhere]">
-            <b className={m.from === v.me!.id ? 'text-orange' : ''}>{name(m.from)}</b> {m.text}
-          </li>
-        ))}
-      </ol>
-      <form onSubmit={send} className="flex gap-2">
-        <input className="field flex-1 min-w-0" value={muted ? '' : text} maxLength={200} onChange={e => setText(e.target.value)} placeholder={muted ? 'ENCRYPTOR · SILENT' : 'MESSAGE'} aria-label="Chat message" autoComplete="off" enterKeyHint="send" disabled={muted} />
-        <Key dark type="submit" silent className="min-h-11 px-4 text-[11px] font-bold tracking-[.14em]" disabled={muted || !text.trim()}>SEND</Key>
-      </form>
-      {err && <p role="alert" className="mono text-[12px] text-[#B23A16]">{err}</p>}
-    </section>
-  );
-}
 
 // ---------------- Lobby ----------------
 
@@ -193,7 +153,7 @@ function Controller({ v, online }: { v: View; online: boolean }) {
   const enc = (x: Team) => v.players.find(p => p.id === v.encryptors?.[x]);
 
   return (
-    <Shell v={v} online={online} chat={false}>
+    <Shell v={v} online={online}>
       {/* desktop: actions left, note sheets right */}
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-8 lg:items-start">
       <div className="flex flex-col gap-4">
@@ -226,7 +186,6 @@ function Controller({ v, online }: { v: View; online: boolean }) {
           <NoteKeys v={v} t={o} words={v.reveal?.[o]} />
         </>}
         <div className="panel p-3 mt-2"><div className="label mb-2">TRANSMISSION LOG</div><Log v={v} /></div>
-        <Chat v={v} />
       </section>
       </div>
     </Shell>

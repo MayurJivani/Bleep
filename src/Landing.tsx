@@ -17,7 +17,7 @@ const demo: View = {
     { round: 2, team: 0, clues: ['TIDE', 'PINE', 'ALARM'], code: [1, 3, 2], decode: [3, 1, 2], intercept: [1, 3, 2], decodeOk: false, interceptOk: true },
     { round: 2, team: 1, clues: ['SURF', 'COMET', 'EDGE'], code: [1, 2, 3], decode: [1, 2, 3], intercept: [2, 1, 3], decodeOk: true, interceptOk: false },
   ],
-  result: null, tiebreakIn: [false, false], secret: null, reveal: null, chat: [], picks: [],
+  result: null, tiebreakIn: [false, false], secret: null, reveal: null, picks: [],
 };
 
 export const HowTo = ({ className = '' }: { className?: string }) => (
