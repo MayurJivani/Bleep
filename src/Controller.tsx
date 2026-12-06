@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Team, View } from '../shared/engine';
 import { MIN_TEAM, isOneWord } from '../shared/engine';
 import { act, go, useRoom } from './net';
-import { CH, ChBadge, Key, Led, Seg, SegRow, SoundToggle, Ticker, Wordmark, chColor, Signature } from './ui';
+import { CH, ChBadge, Key, Led, Seg, SegRow, SoundToggle, Ticker, Wordmark, chColor, Signature, JoinQR } from './ui';
 import { HowTo } from './Landing';
 import { Boot, LiveClues, Log, NoteKeys, Notice, Tokens, TopStrip, pad, statusLine, useEventSounds, useSandSeconds } from './Console';
 
@@ -34,7 +34,7 @@ function JoinForm({ room, join, error }: { room: string; join: (n: string) => Pr
       <form onSubmit={submit} className="flex flex-col gap-3">
         <label className="label" htmlFor="callsign">CALL SIGN</label>
         <input id="callsign" className="field" maxLength={14} value={name} onChange={e => setName(e.target.value)} placeholder="YOUR NAME" autoFocus autoComplete="nickname" />
-        {err && <p role="alert" className="mono text-[12px] text-[#B23A16]">{err}</p>}
+        {err && <p role="alert" className="mono text-[12px] text-[#B23A16] dark:text-[#FF8A6B]">{err}</p>}
         <Key on className="min-h-12 font-bold tracking-[.16em] text-sm" type="submit" disabled={busy || !name.trim()}>{busy ? 'CONNECTING' : 'CONNECT DEVICE'}</Key>
         <button type="button" className="label underline underline-offset-4 min-h-11" onClick={() => go('/')}>BACK TO HOME</button>
       </form>
@@ -82,6 +82,7 @@ function Lobby({ v, online }: { v: View; online: boolean }) {
           <div className="screen-text text-6xl sm:text-7xl text-orange leading-none tracking-[.2em]" aria-label={`Room code ${v.room.split('').join(' ')}`}>{v.room}</div>
         </div>
         <div className="flex flex-col gap-2 sm:items-end">
+          <JoinQR url={link} className="w-28" />
           <span className="screen-text text-[11px] text-[#8A8C8E]">{location.host}/{v.room}</span>
           <div className="flex gap-2">
             <Key dark className="min-h-11 px-4 text-[11px] font-bold tracking-[.14em]" onClick={invite}>INVITE</Key>
@@ -172,7 +173,7 @@ function Controller({ v, online }: { v: View; online: boolean }) {
       {v.phase === 'reveal' && <Reveal v={v} run={run} />}
       {v.phase === 'tiebreak' && <Tiebreak v={v} run={run} />}
       {v.phase === 'over' && <Over v={v} run={run} />}
-      {msg && <p role="alert" className="mono text-[12px] text-[#B23A16]">{msg}</p>}
+      {msg && <p role="alert" className="mono text-[12px] text-[#B23A16] dark:text-[#FF8A6B]">{msg}</p>}
       </div>
 
       <section className="flex flex-col gap-3 pt-2 lg:pt-0" aria-label="Note sheets">
@@ -314,7 +315,7 @@ function CodeEntry({ v, run }: { v: View; run: Run }) {
           <NoteKeys v={v} t={sheet} words={intercept ? null : v.secret?.keywords} onKey={press} picked={digits} />
           <p className="label">ONE LOCK PER CHANNEL. AGREE OUT LOUD BEFORE YOU PRESS.</p>
           {/* pinned to the bottom edge on phones so the lock stays under the thumb while scrolling the sheets */}
-          <div className="grid grid-cols-[1fr_2fr] gap-3 sticky bottom-0 z-10 -mx-4 sm:mx-0 px-4 sm:px-0 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] bg-ivory/95 border-t border-[#D2D1CB] sm:border-0 sm:static">
+          <div className="grid grid-cols-[1fr_2fr] gap-3 sticky bottom-0 z-10 -mx-4 sm:mx-0 px-4 sm:px-0 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] bg-ivory/95 border-t border-[#D2D1CB] dark:border-[#3A3D40] sm:border-0 sm:static">
             <Key dark className="min-h-13 py-3.5 font-bold tracking-[.14em] text-[12px]" onClick={back} disabled={!digits.length}>BACK</Key>
             <Key on className="min-h-13 py-3.5 font-bold tracking-[.16em] text-sm" onClick={submit} disabled={digits.length !== 3 || busy}>
               {busy ? 'PROCESSING' : intercept ? 'LOCK INTERCEPT' : 'LOCK CODE'}
@@ -398,8 +399,8 @@ function Over({ v, run }: { v: View; run: Run }) {
   return (
     <div className="flex flex-col gap-3">
       <motion.div className="screen p-6 flex flex-col gap-3" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-        <Wordmark className="h-6 text-ivory" />
-        <motion.div className={`screen-text text-3xl leading-tight ${won ? 'text-orange' : 'text-ivory'}`} initial={{ letterSpacing: '0.3em' }} animate={{ letterSpacing: '0.06em' }} transition={{ duration: 0.6 }}>
+        <Wordmark className="h-6 text-glow" />
+        <motion.div className={`screen-text text-3xl leading-tight ${won ? 'text-orange' : 'text-glow'}`} initial={{ letterSpacing: '0.3em' }} animate={{ letterSpacing: '0.06em' }} transition={{ duration: 0.6 }}>
           {r.winner === null ? 'DEADLOCK' : won ? (r.reason === 'intercept' ? 'SIGNAL SUCCESSFULLY INTERCEPTED' : 'COMMUNICATION CHANNEL SECURED') : 'SIGNAL COMPROMISED'}
         </motion.div>
         <div className="screen-text text-[11px] text-[#8A8C8E]">{r.winner === null ? 'NO CHANNEL PREVAILS' : `CHANNEL ${CH[r.winner]} WINS`}</div>

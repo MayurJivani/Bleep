@@ -83,7 +83,7 @@ export function Landing() {
                 )}
                 <label className="flex flex-col gap-1.5"><span className="label">CALL SIGN</span>
                   <input className="field" value={name} maxLength={14} onChange={e => setName(e.target.value)} placeholder="YOUR NAME" autoComplete="nickname" /></label>
-                {err && <p role="alert" className="mono text-[12px] text-[#B23A16]">{err}</p>}
+                {err && <p role="alert" className="mono text-[12px] text-[#B23A16] dark:text-[#FF8A6B]">{err}</p>}
                 <Key on type="submit" disabled={busy || !name.trim() || (mode === 'join' && code.length !== 4)} className="min-h-12 font-bold tracking-[.16em] text-sm">
                   {busy ? 'CONNECTING' : mode === 'create' ? 'OPEN A CHANNEL' : 'CONNECT'}
                 </Key>
@@ -99,7 +99,7 @@ export function Landing() {
         </motion.div>
       </section>
 
-      <section id="how" className="bg-char text-ivory">
+      <section id="how" className="bg-char text-ivory dark:bg-disp dark:text-glow">
         <div className="max-w-[1100px] mx-auto px-5 sm:px-10 py-16 sm:py-24 grid md:grid-cols-2 gap-14">
           <div className="flex flex-col gap-6">
             <h2 className="text-3xl sm:text-4xl font-semibold tracking-[.04em] leading-tight">Four words.<br />Three clues.<br /><span className="text-orange">Someone is listening.</span></h2>

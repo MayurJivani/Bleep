@@ -2,7 +2,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { Team, View, Transmission } from '../shared/engine';
 import { ROUNDS } from '../shared/engine';
-import { CH, ChBadge, Led, SegRow, SoundToggle, Ticker, Wordmark, Screws, Signature, chColor } from './ui';
+import { CH, ChBadge, Led, SegRow, SoundToggle, Ticker, Wordmark, Screws, Signature, chColor, JoinQR } from './ui';
 import { sfx } from './sound';
 import { useRoom } from './net';
 
@@ -154,12 +154,12 @@ export function Log({ v, max }: { v: View; max?: number }) {
       <AnimatePresence initial={false}>
         {rows.map(h => (
           <motion.li key={`${h.round}${h.team}`} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
-            className="grid grid-cols-[1fr_auto] sm:grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-0.5 border-b border-dashed border-[#BDBCB6] pb-1.5 last:border-0">
+            className="grid grid-cols-[1fr_auto] sm:grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-0.5 border-b border-dashed border-[#BDBCB6] dark:border-[#3A3D40] pb-1.5 last:border-0">
             <span className="label whitespace-nowrap">RND {pad(h.round)} / CH {CH[h.team]}</span>
             <span className="mono text-[12px] font-semibold sm:truncate col-span-2 sm:col-span-1 order-last sm:order-none [overflow-wrap:anywhere]">{h.clues.join(' → ')}</span>
             <span className="flex items-center gap-2 mono text-[11px] tnum">
               {h.code.join('-')}
-              <span title={h.decodeOk ? 'Decoded' : 'Miscommunication'} className={h.decodeOk ? '' : 'text-[#9A6A00] font-bold'}>{h.decodeOk ? 'OK' : 'MISS'}</span>
+              <span title={h.decodeOk ? 'Decoded' : 'Miscommunication'} className={h.decodeOk ? '' : 'text-[#9A6A00] dark:text-yellow font-bold'}>{h.decodeOk ? 'OK' : 'MISS'}</span>
               {h.interceptOk && <span className="text-orange font-bold">INTCPT</span>}
             </span>
           </motion.li>
@@ -183,7 +183,15 @@ export function MainDisplay({ v }: { v: View }) {
         <motion.div key={v.stepKey || v.phase} className="flex-1 flex flex-col justify-center gap-4 py-5"
           initial={{ clipPath: 'inset(0 0 100% 0)', opacity: 0.4 }} animate={{ clipPath: 'inset(0 0 0% 0)', opacity: 1 }} exit={{ opacity: 0 }}
           transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}>
-          {v.phase === 'lobby' && <Big l1="COMMUNICATION" l2="CHANNELS READY" />}
+          {v.phase === 'lobby' && (
+            <div className="flex items-center justify-between gap-5">
+              <Big l1="COMMUNICATION" l2="CHANNELS READY" />
+              <div className="flex flex-col items-center gap-2 shrink-0">
+                <JoinQR url={`${location.origin}/${v.room}`} className="w-28 sm:w-36" />
+                <span className="screen-text text-[11px] text-[#8A8C8E]">SCAN TO JOIN</span>
+              </div>
+            </div>
+          )}
           {v.phase === 'encrypt' && (
             <div className="flex flex-col gap-5">
               {([0, 1] as Team[]).map(t => (

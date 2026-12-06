@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from 'motion/react';
-import type { ComponentProps, ReactNode } from 'react';
+import { useMemo, type ComponentProps, type ReactNode } from 'react';
+import qrcode from 'qrcode-generator';
 import { sfx, toggleSound, useSound } from './sound';
 import type { Team } from '../shared/engine';
 
@@ -108,6 +109,22 @@ export function Ticker({ text, className = '' }: { text: string; className?: str
 export const Signature = ({ className = '' }) => (
   <div className={`label flex items-center gap-2 ${className}`}><span className="text-char">BLEEP</span><span>A FUTILE STUDIO GAME</span></div>
 );
+
+/** Join code printed as round dots on a fixed light plate: stays scannable in either theme. */
+export function JoinQR({ url, className = '' }: { url: string; className?: string }) {
+  const qr = useMemo(() => { const q = qrcode(0, 'M'); q.addData(url); q.make(); return q; }, [url]);
+  const n = qr.getModuleCount(), q = 2;
+  const eye = (r: number, c: number) => r < 7 && (c < 7 || c >= n - 7) || r >= n - 7 && c < 7;
+  return (
+    <svg viewBox={`${-q} ${-q} ${n + 2 * q} ${n + 2 * q}`} className={`rounded-md bg-glow ${className}`} role="img" aria-label={`QR code to join at ${url}`}>
+      <g fill="var(--color-disp)">
+        {Array.from({ length: n * n }, (_, i) => { const r = i / n | 0, c = i % n; return qr.isDark(r, c) && !eye(r, c) && <circle key={i} cx={c + .5} cy={r + .5} r={.48} />; })}
+        {/* finder eyes stay solid so scanners lock on */}
+        {[[0, 0], [0, n - 7], [n - 7, 0]].map(([y, x]) => <g key={`${y}${x}`}><path fillRule="evenodd" d={`M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5z`} /><rect x={x + 2} y={y + 2} width={3} height={3} rx={.6} /></g>)}
+      </g>
+    </svg>
+  );
+}
 
 export const ChBadge = ({ t, size = 'sm' }: { t: Team; size?: 'sm' | 'lg' }) => (
   <span className={`inline-grid place-items-center font-mono font-bold rounded ${size === 'lg' ? 'w-8 h-8 text-sm' : 'w-5 h-5 text-[10px]'} ${t === 0 ? 'bg-blue text-disp' : 'border-2 border-yellow text-char bg-yellow/30'}`}>{CH[t]}</span>
