@@ -84,6 +84,8 @@ npm run e2e        # full game in 5 headless Chromium contexts, screenshots in e
 
 ## Deployment
 
+Port on Jinx: 4410 (bleep.futile.studio). Check or pick ports with FRC/port.sh; the full table is in FRC/DEPLOY.md.
+
 The `Dockerfile` builds one container: the server serves the built site and the Socket.IO channel on port 4410. On every push to `main`, the `image` workflow typechecks, runs the tests and pushes the image to GHCR. `deploy/` holds the compose file and Caddy block I use to run it.
 
 ## Project structure
