@@ -9,6 +9,11 @@ export const act = (type: string, p: object = {}) => call('act', { type, ...p })
 
 export const tokenFor = (room: string) => localStorage.getItem(`bleep:${room}`);
 export const saveToken = (room: string, t: string) => localStorage.setItem(`bleep:${room}`, t);
+/** Futile Club player set by /auth/club/callback, if signed in. */
+export const clubPlayer = (): { sub: string; name: string } | null => {
+  const v = document.cookie.match(/(?:^|; )bleep_club=([^;]+)/)?.[1];
+  try { return v ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(v.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))) : null; } catch { return null; }
+};
 export const go = (path: string) => { history.pushState(null, '', path); dispatchEvent(new PopStateEvent('popstate')); };
 
 export function usePath() {

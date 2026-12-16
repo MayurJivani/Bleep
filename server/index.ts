@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { Server, type Socket } from 'socket.io';
 import * as E from '../shared/engine';
+import { createClubSso } from './club-sso.js';
+import { clubAuth } from './club';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = process.env.BLEEP_DATA ?? join(root, 'data');
@@ -40,6 +42,8 @@ const server = createServer(app);
 const io = new Server(server, { maxHttpBufferSize: 16_000, cors: process.env.NODE_ENV === 'production' ? undefined : { origin: true } });
 
 app.get('/healthz', (_q, s) => { s.json({ ok: true, rooms: rooms.size }); });
+// PUBLIC_URL defaults to the Vite dev origin, which proxies /auth/club here
+app.use(clubAuth(createClubSso({ client: 'bleep', publicUrl: process.env.PUBLIC_URL ?? 'http://localhost:5180', clubUrl: process.env.CLUB_URL })));
 const dist = join(root, 'dist');
 if (existsSync(dist)) {
   app.use(express.static(dist, { maxAge: '1h', index: false }));

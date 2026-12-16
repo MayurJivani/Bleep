@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import type { View } from '../shared/engine';
-import { call, go, saveToken } from './net';
+import { call, clubPlayer, go, saveToken } from './net';
 import { ConsoleDevice, MainDisplay } from './Console';
 import { Key, Led, Signature, SoundToggle, Wordmark } from './ui';
 
@@ -34,11 +34,18 @@ export const HowTo = ({ className = '' }: { className?: string }) => (
   </ol>
 );
 
+const club = clubPlayer();
+const clubFlag = new URLSearchParams(location.search).get('club');
+if (clubFlag) {
+  if (clubFlag === 'ok' && club?.name) localStorage.setItem('bleep:name', club.name.slice(0, 14));
+  history.replaceState(null, '', '/');
+}
+
 export function Landing() {
   const [mode, setMode] = useState<'create' | 'join' | null>(null);
   const [name, setName] = useState(localStorage.getItem('bleep:name') ?? '');
   const [code, setCode] = useState('');
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(clubFlag === 'failed' ? 'Futile Club sign-in failed. You can still play without it.' : null);
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
@@ -89,6 +96,10 @@ export function Landing() {
                 </Key>
               </motion.form>
             )}
+            {!mode && err && <p role="alert" className="mono text-[12px] text-[#B23A16] dark:text-[#FF8A6B]">{err}</p>}
+            {club?.name
+              ? <span className="label">SIGNED IN AS {club.name} · FUTILE CLUB</span>
+              : <a className="label underline underline-offset-4 hover:text-orange" href="/auth/club/start">Sign in with Futile Club</a>}
           </div>
         </div>
         <motion.div aria-label="The BLEEP console mid-game" initial={{ opacity: 0, y: 24, rotate: -0.6 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
