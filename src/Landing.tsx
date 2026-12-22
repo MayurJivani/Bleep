@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { View } from '../shared/engine';
 import { call, clubPlayer, go, saveToken } from './net';
 import { ConsoleDevice, MainDisplay } from './Console';
-import { Key, Led, Signature, SoundToggle, Wordmark } from './ui';
+import { ClubKey, Key, Led, Signature, SoundToggle, Wordmark } from './ui';
 import { KnockListen, QrScanner } from './join';
 
 const demo: View = {
@@ -39,7 +39,7 @@ const club = clubPlayer();
 const clubFlag = new URLSearchParams(location.search).get('club');
 if (clubFlag) {
   if (clubFlag === 'ok' && club?.name) localStorage.setItem('bleep:name', club.name.slice(0, 14));
-  history.replaceState(null, '', '/');
+  history.replaceState(null, '', location.pathname);
 }
 
 export function Landing() {
@@ -103,9 +103,7 @@ export function Landing() {
               </motion.form>
             )}
             {!mode && err && <p role="alert" className="mono text-[12px] text-[#B23A16] dark:text-[#FF8A6B]">{err}</p>}
-            {club?.name
-              ? <span className="label">SIGNED IN AS {club.name} · FUTILE CLUB</span>
-              : <a className="label underline underline-offset-4 hover:text-orange" href="/auth/club/start">Sign in with Futile Club</a>}
+            <ClubKey join={mode === 'join'} />
           </div>
         </div>
         <motion.div aria-label="The BLEEP console mid-game" initial={{ opacity: 0, y: 24, rotate: -0.6 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}

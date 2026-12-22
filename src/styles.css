@@ -78,6 +78,25 @@ input { caret-color: var(--color-orange); }
 .slot[data-c="orange"] { background: var(--color-orange); }
 .slot[data-c="yellow"] { background: var(--color-yellow); }
 
+/* Futile Club key: ivory cap, Nil behind a recessed display window, pink status LED. */
+.club-key {
+  display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px 6px 6px;
+  background: linear-gradient(#F4F3EF, #E3E2DC); color: var(--color-char); border: 1px solid #BDBCB6; border-radius: 12px;
+  box-shadow: 0 3px 0 #B3B2AC, 0 5px 10px -3px rgb(37 39 41 / .35);
+  font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; text-decoration: none;
+  transition: translate .12s, box-shadow .12s, border-color .15s; touch-action: manipulation;
+}
+.club-win { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 8px; background: var(--color-disp); box-shadow: inset 0 2px 5px rgb(0 0 0 / .7); }
+.club-cat { width: 30px; height: 30px; overflow: visible; }
+.club-star { transform-box: fill-box; transform-origin: center; transition: rotate .6s cubic-bezier(.34, 1.56, .64, 1); }
+.led[data-c="pink"] { background: #ff2d87; box-shadow: 0 0 0 2px rgb(255 45 135 / .18); opacity: .45; transition: opacity .15s, box-shadow .15s; }
+a.club-key:hover { border-color: #ff2d87; }
+a.club-key:hover .club-star, a.club-key:focus-visible .club-star { rotate: 144deg; }
+a.club-key:hover .led, a.club-key:focus-visible .led, .club-key[data-on] .led { opacity: 1; box-shadow: 0 0 0 2px rgb(255 45 135 / .25), 0 0 8px #ff2d87; }
+a.club-key:active { translate: 0 2px; box-shadow: 0 1px 0 #B3B2AC, 0 1px 3px -1px rgb(37 39 41 / .35); }
+a.club-key:focus-visible { outline-color: #ff2d87; border-radius: 12px; }
+.club-key[data-on] { box-shadow: inset 0 1px 2px rgb(37 39 41 / .18); background: var(--color-grey); border-color: transparent; }
+
 .screw { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #F2F1EC, #B8B7B1); box-shadow: inset 0 0 0 1px #A8A7A1; }
 .screw::after { content: ""; position: absolute; left: 2px; right: 2px; top: 4.5px; height: 1px; background: #8E8D87; transform: rotate(35deg); }
 
@@ -96,6 +115,9 @@ input { caret-color: var(--color-orange); }
   .key { background: linear-gradient(#46494C, #393C3F); border-color: #1E2022; box-shadow: 0 3px 0 #17191B, 0 5px 10px -3px rgb(0 0 0 / .5); }
   .key[data-dark="true"] { background: linear-gradient(#222427, #1A1C1E); border-color: #0E0F10; box-shadow: 0 3px 0 #0A0B0C, 0 5px 10px -3px rgb(0 0 0 / .6); }
   .key-pressed { box-shadow: 0 1px 0 #17191B, 0 1px 3px -1px rgb(0 0 0 / .5) !important; }
+  .club-key { background: linear-gradient(#46494C, #393C3F); border-color: #1E2022; box-shadow: 0 3px 0 #17191B, 0 5px 10px -3px rgb(0 0 0 / .5); }
+  a.club-key:active { box-shadow: 0 1px 0 #17191B, 0 1px 3px -1px rgb(0 0 0 / .5); }
+  .club-key[data-on] { background: var(--color-grey); box-shadow: inset 0 1px 2px rgb(0 0 0 / .45); }
   .led { background: #55585B; }
   .screw { background: radial-gradient(circle at 35% 35%, #5A5D60, #2E3033); box-shadow: inset 0 0 0 1px #222427; }
   .screw::after { background: #1A1C1E; }

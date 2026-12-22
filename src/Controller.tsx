@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Team, View } from '../shared/engine';
 import { MIN_TEAM, isOneWord } from '../shared/engine';
 import { act, go, useRoom } from './net';
-import { CH, ChBadge, Key, Led, Seg, SegRow, SoundToggle, Ticker, Wordmark, chColor, Signature, JoinQR } from './ui';
+import { CH, ChBadge, ClubKey, Key, Led, Seg, SegRow, SoundToggle, Ticker, Wordmark, chColor, Signature, JoinQR } from './ui';
 import { HowTo } from './Landing';
 import { KnockAnnounce } from './join';
 import { Boot, LiveClues, Log, NoteKeys, Notice, Tokens, TopStrip, pad, statusLine, useEventSounds, useSandSeconds } from './Console';
@@ -37,6 +37,7 @@ function JoinForm({ room, join, error }: { room: string; join: (n: string) => Pr
         <input id="callsign" className="field" maxLength={14} value={name} onChange={e => setName(e.target.value)} placeholder="YOUR NAME" autoFocus autoComplete="nickname" />
         {err && <p role="alert" className="mono text-[12px] text-[#B23A16] dark:text-[#FF8A6B]">{err}</p>}
         <Key on className="min-h-12 font-bold tracking-[.16em] text-sm" type="submit" disabled={busy || !name.trim()}>{busy ? 'CONNECTING' : 'CONNECT DEVICE'}</Key>
+        <ClubKey join />
         <button type="button" className="label underline underline-offset-4 min-h-11" onClick={() => go('/')}>BACK TO HOME</button>
       </form>
     </Notice>

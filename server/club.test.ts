@@ -43,6 +43,13 @@ describe('Futile Club sign-in', () => {
     expect(JSON.parse(Buffer.from(v, 'base64url').toString())).toEqual({ sub: 'u-1', name: 'Iris' });
   });
 
+  it('callback returns to the room the sign-in started from, and nowhere else', async () => {
+    const state = 's'.repeat(24);
+    const back = async (ret: string) => (await get(`/auth/club/callback?state=${state}&token=${token(state)}`, `club_sso_state=${state}; bleep_club_return=${ret}`)).headers.get('location');
+    expect(await back('KVTR')).toBe('/KVTR?club=ok');
+    expect(await back('%2F%2Fevil.com')).toBe('/?club=ok');
+  });
+
   it('callback rejects a state that does not match the cookie', async () => {
     const state = 's'.repeat(24);
     const r = await get(`/auth/club/callback?state=${state}&token=${token(state)}`, `club_sso_state=${'x'.repeat(24)}`);
