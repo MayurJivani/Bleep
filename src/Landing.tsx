@@ -4,6 +4,7 @@ import type { View } from '../shared/engine';
 import { call, clubPlayer, go, saveToken } from './net';
 import { ConsoleDevice, MainDisplay } from './Console';
 import { Key, Led, Signature, SoundToggle, Wordmark } from './ui';
+import { KnockListen, QrScanner } from './join';
 
 const demo: View = {
   room: 'KVTR', phase: 'guess', host: 'a', me: null, round: 3, active: 0, stepKey: 'demo',
@@ -47,6 +48,7 @@ export function Landing() {
   const [code, setCode] = useState('');
   const [err, setErr] = useState<string | null>(clubFlag === 'failed' ? 'Futile Club sign-in failed. You can still play without it.' : null);
   const [busy, setBusy] = useState(false);
+  const [scanning, setScanning] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setErr(null);
@@ -79,15 +81,19 @@ export function Landing() {
           <div className="body p-4 sm:p-5 flex flex-col gap-4 max-w-md">
             <div className="grid grid-cols-3 gap-2.5">
               <Key on={mode === 'create'} className="min-h-14 text-[11px] font-bold tracking-[.14em]" onClick={() => setMode('create')}>CREATE ROOM</Key>
-              <Key on={mode === 'join'} className="min-h-14 text-[11px] font-bold tracking-[.14em]" onClick={() => setMode('join')}>JOIN ROOM</Key>
+              <Key on={mode === 'join'} className="min-h-14 text-[11px] font-bold tracking-[.14em]" onClick={() => { setMode('join'); setScanning(false); }}>JOIN ROOM</Key>
               <Key dark className="min-h-14 text-[11px] font-bold tracking-[.14em]" onClick={() => document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' })}>HOW TO PLAY</Key>
             </div>
             {mode && (
               <motion.form onSubmit={submit} className="flex flex-col gap-3" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}>
-                {mode === 'join' && (
+                {mode === 'join' && (scanning ? <QrScanner onScan={c => go(`/${c}`)} onClose={() => setScanning(false)} /> : <>
                   <label className="flex flex-col gap-1.5"><span className="label">ROOM CODE</span>
                     <input className="field tracking-[.4em]" value={code} onChange={e => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4))} placeholder="KVTR" inputMode="text" autoCapitalize="characters" autoComplete="off" /></label>
-                )}
+                  <div className="grid grid-cols-2 gap-2.5 items-start">
+                    <Key dark className="min-h-11 w-full px-3 text-[11px] font-bold tracking-[.14em]" onClick={() => setScanning(true)}>SCAN QR</Key>
+                    <KnockListen onCode={c => go(`/${c}`)} />
+                  </div>
+                </>)}
                 <label className="flex flex-col gap-1.5"><span className="label">CALL SIGN</span>
                   <input className="field" value={name} maxLength={14} onChange={e => setName(e.target.value)} placeholder="YOUR NAME" autoComplete="nickname" /></label>
                 {err && <p role="alert" className="mono text-[12px] text-[#B23A16] dark:text-[#FF8A6B]">{err}</p>}

@@ -5,6 +5,7 @@ import { MIN_TEAM, isOneWord } from '../shared/engine';
 import { act, go, useRoom } from './net';
 import { CH, ChBadge, Key, Led, Seg, SegRow, SoundToggle, Ticker, Wordmark, chColor, Signature, JoinQR } from './ui';
 import { HowTo } from './Landing';
+import { KnockAnnounce } from './join';
 import { Boot, LiveClues, Log, NoteKeys, Notice, Tokens, TopStrip, pad, statusLine, useEventSounds, useSandSeconds } from './Console';
 
 export function Seat({ room }: { room: string }) {
@@ -80,6 +81,7 @@ function Lobby({ v, online }: { v: View; online: boolean }) {
           <div className="screen-text text-[11px] text-[#8A8C8E]"><Ticker text={online ? 'CONNECTION ESTABLISHED' : 'NO CARRIER'} /></div>
           <div className="screen-text text-[11px] text-[#8A8C8E] mt-3">ROOM CODE</div>
           <div className="screen-text text-6xl sm:text-7xl text-orange leading-none tracking-[.2em]" aria-label={`Room code ${v.room.split('').join(' ')}`}>{v.room}</div>
+          <div className="mt-4 max-w-64"><KnockAnnounce code={v.room} /></div>
         </div>
         <div className="flex flex-col gap-2 sm:items-end">
           <JoinQR url={link} className="w-28" />

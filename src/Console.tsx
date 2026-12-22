@@ -5,6 +5,7 @@ import { ROUNDS } from '../shared/engine';
 import { CH, ChBadge, Led, SegRow, SoundToggle, Ticker, Wordmark, Screws, Signature, chColor, JoinQR } from './ui';
 import { sfx } from './sound';
 import { useRoom } from './net';
+import { KnockAnnounce } from './join';
 
 export const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -320,7 +321,10 @@ export function ConsoleScreen({ room }: { room: string }) {
   return (
     <main className="min-h-dvh p-3 sm:p-6 lg:p-10 max-w-[1500px] mx-auto">
       <Boot><ConsoleDevice v={view} online={online} /></Boot>
-      {view.phase === 'lobby' && <p className="label text-center mt-4">SHARED CONSOLE · PLAYERS JOIN AT {location.host}/{view.room} ON THEIR PHONES</p>}
+      {view.phase === 'lobby' && <div className="flex flex-col items-center gap-4 mt-4 text-center">
+        <p className="label">SHARED CONSOLE · PLAYERS JOIN AT {location.host}/{view.room} ON THEIR PHONES</p>
+        <div className="w-64"><KnockAnnounce code={view.room} /></div>
+      </div>}
     </main>
   );
 }

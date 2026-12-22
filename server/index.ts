@@ -41,6 +41,8 @@ const app = express();
 const server = createServer(app);
 const io = new Server(server, { maxHttpBufferSize: 16_000, cors: process.env.NODE_ENV === 'production' ? undefined : { origin: true } });
 
+// Scan QR and Listen need camera and mic; Jinx's Caddy only fills this header when the app leaves it unset.
+app.use((_q, s, n) => { s.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()'); n(); });
 app.get('/healthz', (_q, s) => { s.json({ ok: true, rooms: rooms.size }); });
 // PUBLIC_URL defaults to the Vite dev origin, which proxies /auth/club here
 app.use(clubAuth(createClubSso({ client: 'bleep', publicUrl: process.env.PUBLIC_URL ?? 'http://localhost:5180', clubUrl: process.env.CLUB_URL })));
