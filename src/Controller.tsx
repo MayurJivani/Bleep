@@ -11,6 +11,8 @@ import { Boot, LiveClues, Log, NoteKeys, Notice, Tokens, TopStrip, pad, statusLi
 export function Seat({ room }: { room: string }) {
   const { view, online, error, token, join } = useRoom(room, 'seat');
   useEventSounds(view);
+  useWakeLock(!!view && view.phase !== 'lobby' && view.phase !== 'over');
+  useTurnBuzz(view?.me?.role);
   if (!token) return <JoinForm room={room} join={join} error={error} />;
   if (!view) return <Notice text={error ?? 'ESTABLISHING CONNECTION'} home={!!error} />;
   return (
@@ -18,6 +20,31 @@ export function Seat({ room }: { room: string }) {
       <Boot>{view.phase === 'lobby' ? <Lobby v={view} online={online} /> : <Controller v={view} online={online} />}</Boot>
     </main>
   );
+}
+
+// keeps the phone awake mid-game, so a dimmed screen does not drop the seat; the browser releases it when the tab hides
+function useWakeLock(on: boolean) {
+  useEffect(() => {
+    if (!on || !navigator.wakeLock) return;
+    let lock: WakeLockSentinel | undefined, done = false, asking = false;
+    const get = () => {
+      if (asking || document.visibilityState !== 'visible' || (lock && !lock.released)) return;
+      asking = true;
+      navigator.wakeLock.request('screen').then(l => { lock = l; if (done) l.release(); }, () => {}).finally(() => { asking = false; });
+    };
+    get();
+    document.addEventListener('visibilitychange', get);
+    return () => { done = true; document.removeEventListener('visibilitychange', get); lock?.release(); };
+  }, [on]);
+}
+
+// a short buzz when this phone needs input, so it can lie face down between turns
+function useTurnBuzz(role: string | undefined) {
+  const prev = useRef(role);
+  useEffect(() => {
+    if (role && role !== prev.current && role !== 'waiting' && role !== 'console') navigator.vibrate?.(150);
+    prev.current = role;
+  }, [role]);
 }
 
 function JoinForm({ room, join, error }: { room: string; join: (n: string) => Promise<{ error?: string }>; error: string | null }) {
