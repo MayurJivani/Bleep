@@ -46,8 +46,8 @@ app.disable('x-powered-by');
 app.use((_q, s, n) => {
   // Scan QR and Listen need camera and mic; Jinx's Caddy only fills this header when the app leaves it unset.
   s.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()');
-  // blob: scripts for the Knock audio worklet; inline styles for Motion's injected <style>; data: fonts Vite inlines
-  s.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; media-src 'self' blob: mediastream:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+  // blob: scripts for the Knock audio worklet; inline styles for Motion's injected <style>
+  s.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob: mediastream:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
   s.setHeader('X-Content-Type-Options', 'nosniff');
   s.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   n();
@@ -57,6 +57,7 @@ app.get('/healthz', (_q, s) => { s.json({ ok: true, rooms: rooms.size }); });
 app.use(clubAuth(createClubSso({ client: 'bleep', publicUrl: process.env.PUBLIC_URL ?? 'http://localhost:5180', clubUrl: process.env.CLUB_URL })));
 const dist = join(root, 'dist');
 if (existsSync(dist)) {
+  app.use('/assets', express.static(join(dist, 'assets'), { immutable: true, maxAge: '1y' })); // hashed names
   app.use(express.static(dist, { maxAge: '1h', index: false }));
   // a missing file stays a 404 instead of an HTML 200
   app.get(/.*/, (q, s, n) => (extname(q.path) ? n() : s.sendFile(join(dist, 'index.html'))));

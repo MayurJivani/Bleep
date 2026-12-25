@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { broadcast, listen } from './vendor/knock';
 import { Key } from './ui';
 import { parseRoomCode } from './roomCode';
 
@@ -20,7 +19,7 @@ export function KnockAnnounce({ code }: { code: string }) {
   const toggle = async () => {
     if (tx.current) { tx.current.stop(); tx.current = null; return setOn(false); }
     setFailed(false);
-    try { tx.current = await broadcast(code, { ...CONFIG, volume: VOLUME }); setOn(true); } catch { setFailed(true); }
+    try { const { broadcast } = await import('./vendor/knock'); tx.current = await broadcast(code, { ...CONFIG, volume: VOLUME }); setOn(true); } catch { setFailed(true); }
   };
   return (
     <div className="flex flex-col gap-1.5">
@@ -55,6 +54,7 @@ export function KnockListen({ onCode }: { onCode: (code: string) => void }) {
     if (rx.current) { stop(); return setState('idle'); }
     setState('starting');
     try {
+      const { listen } = await import('./vendor/knock');
       const r = await listen(bytes => {
         // Anyone with a speaker can transmit and the CRC is not a signature: shape-check first.
         const c = parseRoomCode(new TextDecoder().decode(bytes));
