@@ -152,7 +152,9 @@ io.on('connection', socket => {
   }));
 
   socket.on('resume', handle(({ room: code, token }) => {
-    const room = lookup(code, 'That room has closed.');
+    // reconnects skip the wrong-code gate: the token proves the seat, and one typo-heavy NAT must not lock out its players
+    const known = rooms.get(clean(code));
+    const room = known?.players.some(p => p.token === String(token)) ? known : lookup(code, 'That room has closed.');
     const p = E.reconnect(room, String(token));
     enter(room, p.id);
     return { room: room.code };

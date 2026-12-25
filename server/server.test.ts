@@ -124,6 +124,9 @@ describe('multiplayer over sockets', () => {
     const g = new Device();
     for (let i = 0; i < 30; i++) expect(await g.call('watch', { room: 'ZZZZ' })).toMatchObject({ error: /No device/ });
     expect(await g.call('watch', { room: host.room })).toMatchObject({ error: /Too many wrong codes/ });
+    // a seat token is proof enough: a NAT that tripped the gate still reconnects its players
+    expect(await g.call('resume', { room: host.room, token: 'forged' })).toMatchObject({ error: /Too many wrong codes/ });
+    expect(await g.call('resume', { room: host.room, token: host.token })).toMatchObject({ ok: true });
     expect(await new Device().call('watch', { room: host.room })).toMatchObject({ ok: true });
   });
 
