@@ -266,6 +266,8 @@ export function rematch(room: Room, id: string) {
   if (room.game?.phase !== 'over') fail('Game still running.');
   room.game = null;
   room.picks = {}; // step keys repeat in the next game
+  // seats that went offline mid-game would sit in the new lobby forever; they can join again
+  room.players = room.players.filter(p => p.connected);
 }
 
 // ---------- Serialization: the only way state leaves the server ----------

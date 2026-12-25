@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { dirname, extname, join } from 'node:path';
 import { Server, type Socket } from 'socket.io';
 import * as E from '../shared/engine';
 import { createClubSso } from './club-sso.js';
@@ -58,7 +58,8 @@ app.use(clubAuth(createClubSso({ client: 'bleep', publicUrl: process.env.PUBLIC_
 const dist = join(root, 'dist');
 if (existsSync(dist)) {
   app.use(express.static(dist, { maxAge: '1h', index: false }));
-  app.get(/.*/, (_q, s) => s.sendFile(join(dist, 'index.html')));
+  // a missing file stays a 404 instead of an HTML 200
+  app.get(/.*/, (q, s, n) => (extname(q.path) ? n() : s.sendFile(join(dist, 'index.html'))));
 }
 
 interface Seat { room: string; pid: string | null }
@@ -79,6 +80,13 @@ function armSand(room: Stored) {
   sandTimers.set(room.code, setTimeout(() => { if (E.expireSand(room, Date.now())) broadcast(room); }, Math.max(0, at - Date.now()) + 50));
 }
 rooms.forEach(armSand);
+// lobby seats whose devices never come back after a restart are freed like any dropped seat
+setTimeout(() => rooms.forEach(r => {
+  const gone = r.game ? [] : r.players.filter(p => !p.connected);
+  if (!gone.length) return;
+  gone.forEach(p => E.drop(r, p.id));
+  broadcast(r);
+}), LOBBY_GRACE_MS);
 
 const newCode = () => { let c; do c = E.roomCode(Math.random); while (rooms.has(c)); return c; };
 const clean = (v: unknown) => String(v ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);

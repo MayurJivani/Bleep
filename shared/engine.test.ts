@@ -194,6 +194,17 @@ describe('end of game', () => {
     expect(g(r).phase).toBe('tiebreak');
   });
 
+  it('rematch clears seats that went offline during the game', () => {
+    const r = setup();
+    round(r, [false, true], [null, null]);
+    E.disconnect(r, 'p3');
+    round(r, [false, true], [false, false]);
+    expect(() => E.rematch(r, 'p1')).toThrow(/host/);
+    E.rematch(r, 'p0');
+    expect(r.game).toBeNull();
+    expect(r.players.map(p => p.id)).toEqual(['p0', 'p1', 'p2']);
+  });
+
   it('after round 8 with no winner, higher score wins', () => {
     const r = setup();
     round(r, [true, true], [null, null]);

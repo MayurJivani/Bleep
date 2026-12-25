@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { io as connect, type Socket } from 'socket.io-client';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { View } from '../shared/engine';
@@ -8,6 +8,9 @@ import type { View } from '../shared/engine';
 process.env.PORT = '4499';
 process.env.BLEEP_DATA = mkdtempSync(join(tmpdir(), 'bleep-'));
 process.env.LOBBY_GRACE_MS = '200';
+// a lobby saved before a restart, with a device that never comes back
+writeFileSync(join(process.env.BLEEP_DATA, 'rooms.json'), JSON.stringify([{ code: 'QQQQ', host: 'gone', game: null, touched: Date.now(),
+  players: [{ id: 'gone', token: 't', name: 'GHOST', team: 0, connected: true }] }]));
 const URL = 'http://localhost:4499';
 
 let srv: typeof import('./index');
@@ -99,6 +102,7 @@ describe('multiplayer over sockets', () => {
     expect(r.headers.get('content-security-policy')).toMatch(/frame-ancestors 'none'/);
     expect(r.headers.get('x-content-type-options')).toBe('nosniff');
     expect(r.headers.get('x-powered-by')).toBeNull();
+    expect((await fetch(`${URL}/missing.png`)).status).toBe(404);
   });
 
   it('takes a socket out of its old seat when it enters another room', async () => {
@@ -130,6 +134,12 @@ describe('multiplayer over sockets', () => {
     const f = new Device();
     const res = await Promise.all(Array.from({ length: 101 }, () => f.act('nope')));
     expect(res.at(-1)).toMatchObject({ error: /Slow down/ });
+  });
+
+  it('frees lobby seats that do not come back after a restart', async () => {
+    const w = new Device();
+    await w.call('watch', { room: 'QQQQ' });
+    expect((await w.until(v => !v.players.length)).host).toBeNull();
   });
 
   it('frees a lobby seat after the grace period and moves host', async () => {
