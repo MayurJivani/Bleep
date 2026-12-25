@@ -255,6 +255,9 @@ export function sharePick(room: Room, id: string, raw: unknown) {
   if (g.phase !== 'guess') fail('Not accepting codes now.');
   if (!Array.isArray(raw) || raw.length > 3 || !raw.every(d => Number.isInteger(d) && d >= 1 && d <= 4) || new Set(raw).size !== raw.length)
     fail('Bad selection.');
+  // the encryptor shares nothing: a pick from them would hand the code to their channel
+  const t = player(room, id).team;
+  if (t === g.active ? g.encryptors[t] === id : !needsIntercept(g)) fail('Only decoders and interceptors share picks.');
   (room.picks ??= {})[id] = { key: stepKey(g), digits: [...(raw as number[])] };
 }
 

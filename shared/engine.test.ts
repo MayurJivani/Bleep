@@ -260,6 +260,8 @@ describe('live picks', () => {
     const [d1, d2] = E.members(r, 0).filter(p => p.id !== g(r).encryptors[0]).map(p => p.id);
     expect(() => E.sharePick(r, d1, [1, 1])).toThrow(/Bad/);
     expect(() => E.sharePick(r, d1, [1, 2, 3, 4])).toThrow(/Bad/);
+    expect(() => E.sharePick(r, g(r).encryptors[0], g(r).codes[0])).toThrow(/Only decoders/);
+    expect(() => E.sharePick(r, E.members(r, 1)[0].id, [1])).toThrow(/Only decoders/); // no interception in round 1
     E.sharePick(r, d1, [3, 1]);
     expect(E.view(r, d2).picks).toEqual([{ id: d1, digits: [3, 1] }]);
     expect(E.view(r, d1).picks).toEqual([]);

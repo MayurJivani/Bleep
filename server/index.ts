@@ -8,6 +8,7 @@ import { Server, type Socket } from 'socket.io';
 import * as E from '../shared/engine';
 import { createClubSso } from './club-sso.js';
 import { clubAuth } from './club';
+import { limiter } from './limit';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = process.env.BLEEP_DATA ?? join(root, 'data');
@@ -41,8 +42,16 @@ const app = express();
 const server = createServer(app);
 const io = new Server(server, { maxHttpBufferSize: 16_000, cors: process.env.NODE_ENV === 'production' ? undefined : { origin: true } });
 
-// Scan QR and Listen need camera and mic; Jinx's Caddy only fills this header when the app leaves it unset.
-app.use((_q, s, n) => { s.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()'); n(); });
+app.disable('x-powered-by');
+app.use((_q, s, n) => {
+  // Scan QR and Listen need camera and mic; Jinx's Caddy only fills this header when the app leaves it unset.
+  s.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()');
+  // blob: scripts for the Knock audio worklet; inline styles for Motion's injected <style>; data: fonts Vite inlines
+  s.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; media-src 'self' blob: mediastream:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+  s.setHeader('X-Content-Type-Options', 'nosniff');
+  s.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  n();
+});
 app.get('/healthz', (_q, s) => { s.json({ ok: true, rooms: rooms.size }); });
 // PUBLIC_URL defaults to the Vite dev origin, which proxies /auth/club here
 app.use(clubAuth(createClubSso({ client: 'bleep', publicUrl: process.env.PUBLIC_URL ?? 'http://localhost:5180', clubUrl: process.env.CLUB_URL })));
@@ -75,11 +84,21 @@ const newCode = () => { let c; do c = E.roomCode(Math.random); while (rooms.has(
 const clean = (v: unknown) => String(v ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 type Ack = (r: unknown) => void;
 
+// Behind a proxy every client shares its loopback address, so limits fall back to the socket unless TRUST_PROXY says the forwarded IP is honest.
+const who = (s: Socket) => {
+  const ip = process.env.TRUST_PROXY ? String(s.handshake.headers['x-forwarded-for'] ?? '').split(',')[0].trim() : s.handshake.address;
+  return ip && !/^(::1|127\.|::ffff:127\.)/.test(ip) ? ip : s.id;
+};
+const events = limiter(100, 10_000); // per socket; drafts and picks stream while typing
+const misses = limiter(30, 600_000); // wrong room codes: throttled by failure so guessing codes stays slow
+const creates = limiter(20, 600_000);
+
 io.on('connection', socket => {
   socket.data = { room: '', pid: null } satisfies Seat;
 
   const handle = (fn: (...a: any[]) => unknown) => (payload: any, ack?: Ack) => {
     const reply = typeof ack === 'function' ? ack : () => {};
+    if (events.hit(socket.id)) return reply({ error: 'Too many signals. Slow down.' });
     try { reply({ ok: true, ...(fn(payload ?? {}) as object) }); }
     catch (e) {
       if (e instanceof E.RuleError) return reply({ error: e.message });
@@ -88,7 +107,17 @@ io.on('connection', socket => {
     }
   };
 
+  const lookup = (code: unknown, miss: string) => {
+    if (misses.over(who(socket))) throw new E.RuleError('Too many wrong codes. Wait a few minutes.');
+    const room = rooms.get(clean(code));
+    if (!room) { misses.hit(who(socket)); throw new E.RuleError(miss); }
+    return room;
+  };
+
   const enter = (room: Stored, pid: string | null) => {
+    const prev = seat(socket);
+    // a socket holds one seat: the one it leaves goes offline instead of staying a connected ghost
+    if (prev.room && (prev.room !== room.code || prev.pid !== pid)) { socket.leave(prev.room); release(prev); }
     socket.data = { room: room.code, pid } satisfies Seat;
     socket.join(room.code);
     broadcast(room);
@@ -96,6 +125,7 @@ io.on('connection', socket => {
   const current = () => rooms.get(seat(socket).room) ?? (() => { throw new E.RuleError('Not connected to a room.'); })();
 
   socket.on('create', handle(({ name }) => {
+    if (creates.hit(who(socket))) throw new E.RuleError('Too many rooms opened. Wait a few minutes.');
     const room: Stored = { ...E.createRoom(newCode()), touched: Date.now() };
     const pid = randomUUID(), token = randomUUID();
     E.join(room, pid, token, name);
@@ -105,7 +135,7 @@ io.on('connection', socket => {
   }));
 
   socket.on('join', handle(({ room: code, name }) => {
-    const room = rooms.get(clean(code)) ?? (() => { throw new E.RuleError('No device broadcasting on that code.'); })();
+    const room = lookup(code, 'No device broadcasting on that code.');
     const pid = randomUUID(), token = randomUUID();
     E.join(room, pid, token, name);
     enter(room, pid);
@@ -113,14 +143,14 @@ io.on('connection', socket => {
   }));
 
   socket.on('resume', handle(({ room: code, token }) => {
-    const room = rooms.get(clean(code)) ?? (() => { throw new E.RuleError('That room has closed.'); })();
+    const room = lookup(code, 'That room has closed.');
     const p = E.reconnect(room, String(token));
     enter(room, p.id);
     return { room: room.code };
   }));
 
   socket.on('watch', handle(({ room: code }) => {
-    const room = rooms.get(clean(code)) ?? (() => { throw new E.RuleError('No device broadcasting on that code.'); })();
+    const room = lookup(code, 'No device broadcasting on that code.');
     enter(room, null);
     return { room: room.code };
   }));
@@ -147,17 +177,18 @@ io.on('connection', socket => {
     return {};
   }));
 
-  socket.on('disconnect', async () => {
-    const { room: code, pid } = seat(socket);
-    const room = rooms.get(code);
-    if (!room || !pid) return;
-    // another tab of the same device may still be attached
-    if ((await io.in(code).fetchSockets()).some(s => (s.data as Seat).pid === pid)) return;
-    E.disconnect(room, pid);
-    broadcast(room);
-    if (!room.game) setTimeout(() => { E.drop(room, pid); broadcast(room); }, LOBBY_GRACE_MS);
-  });
+  socket.on('disconnect', () => release(seat(socket)));
 });
+
+async function release({ room: code, pid }: Seat) {
+  const room = rooms.get(code);
+  if (!room || !pid) return;
+  // another tab of the same device may still be attached
+  if ((await io.in(code).fetchSockets()).some(s => (s.data as Seat).pid === pid)) return;
+  E.disconnect(room, pid);
+  broadcast(room);
+  if (!room.game) setTimeout(() => { E.drop(room, pid); broadcast(room); }, LOBBY_GRACE_MS);
+}
 
 server.listen(PORT, () => console.log(`BLEEP / SYSTEM 004 listening on :${PORT}`));
 export { server, io };

@@ -11,7 +11,7 @@ mkdirSync(SHOTS, { recursive: true });
 const server = spawn('node_modules/.bin/tsx', ['server/index.ts'], { env: { ...process.env, PORT: String(PORT), BLEEP_DATA: mkdtempSync(join(tmpdir(), 'bleep-e2e-')) }, stdio: 'inherit', detached: true });
 await new Promise(r => setTimeout(r, 1500));
 
-const browser = await chromium.launch({ args: ['--disable-gpu', '--js-flags=--max-old-space-size=96'] }); // fits the hub's 768 MB container
+const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--disable-gpu', '--js-flags=--max-old-space-size=96'] }); // fits the hub's 768 MB container
 const phone = async () => (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true })).newPage();
 const shot = (p: Page, n: string, full = false) => p.screenshot({ path: `${SHOTS}/${n}.png`, fullPage: full });
 const errors: string[] = [];

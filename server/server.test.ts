@@ -94,6 +94,44 @@ describe('multiplayer over sockets', () => {
     expect(await new Device().call('resume', { room: all[3].room, token: 'forged' })).toMatchObject({ error: /not recognised/ });
   });
 
+  it('sends security headers', async () => {
+    const r = await fetch(`${URL}/healthz`);
+    expect(r.headers.get('content-security-policy')).toMatch(/frame-ancestors 'none'/);
+    expect(r.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(r.headers.get('x-powered-by')).toBeNull();
+  });
+
+  it('takes a socket out of its old seat when it enters another room', async () => {
+    const [host, other] = await lobby();
+    const a = new Device();
+    const r = await a.call('create', { name: 'roamer' });
+    const mine = (await a.until(v => !!v.me)).me!.id;
+    expect(await a.call('join', { room: host.room, name: 'roamer' })).toMatchObject({ ok: true });
+    await a.until(v => v.room === host.room);
+    const watcher = new Device();
+    await watcher.call('watch', { room: r.room });
+    const v = await watcher.until(v => v.room === r.room);
+    expect(v.players.find(p => p.id === mine)!.connected).toBe(false);
+    expect(other.v.room).toBe(host.room);
+  });
+
+  it('throttles room code guessing by failure', async () => {
+    const [host] = await lobby();
+    const g = new Device();
+    for (let i = 0; i < 30; i++) expect(await g.call('watch', { room: 'ZZZZ' })).toMatchObject({ error: /No device/ });
+    expect(await g.call('watch', { room: host.room })).toMatchObject({ error: /Too many wrong codes/ });
+    expect(await new Device().call('watch', { room: host.room })).toMatchObject({ ok: true });
+  });
+
+  it('limits room creation and event floods per client', async () => {
+    const d = new Device();
+    for (let i = 0; i < 20; i++) expect(await d.call('create', { name: 'spam' })).toMatchObject({ ok: true });
+    expect(await d.call('create', { name: 'spam' })).toMatchObject({ error: /Too many rooms/ });
+    const f = new Device();
+    const res = await Promise.all(Array.from({ length: 101 }, () => f.act('nope')));
+    expect(res.at(-1)).toMatchObject({ error: /Slow down/ });
+  });
+
   it('frees a lobby seat after the grace period and moves host', async () => {
     const all = await lobby();
     const hostId = all[0].v.me!.id;
