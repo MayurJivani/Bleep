@@ -80,9 +80,9 @@ export function Landing() {
 
           <div className="body p-4 sm:p-5 flex flex-col gap-4 max-w-md">
             <div className="grid grid-cols-3 gap-2.5">
-              <Key on={mode === 'create'} className="min-h-14 text-[11px] font-bold tracking-[.14em]" onClick={() => setMode('create')}>CREATE ROOM</Key>
-              <Key on={mode === 'join'} className="min-h-14 text-[11px] font-bold tracking-[.14em]" onClick={() => { setMode('join'); setScanning(false); }}>JOIN ROOM</Key>
-              <Key dark className="min-h-14 text-[11px] font-bold tracking-[.14em]" onClick={() => document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' })}>HOW TO PLAY</Key>
+              <Key on={mode === 'create'} className="min-h-14 px-1 text-[11px] font-bold tracking-[.08em] sm:tracking-[.14em]" onClick={() => setMode('create')}>CREATE ROOM</Key>
+              <Key on={mode === 'join'} className="min-h-14 px-1 text-[11px] font-bold tracking-[.08em] sm:tracking-[.14em]" onClick={() => { setMode('join'); setScanning(false); }}>JOIN ROOM</Key>
+              <Key dark className="min-h-14 px-1 text-[11px] font-bold tracking-[.08em] sm:tracking-[.14em]" onClick={() => document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' })}>HOW TO PLAY</Key>
             </div>
             {mode && (
               <motion.form onSubmit={submit} className="flex flex-col gap-3" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}>

@@ -4,7 +4,7 @@ import type { Team, View, Transmission } from '../shared/engine';
 import { ROUNDS } from '../shared/engine';
 import { CH, ChBadge, Led, SegRow, SoundToggle, Ticker, Wordmark, Screws, Signature, chColor, JoinQR } from './ui';
 import { sfx } from './sound';
-import { useRoom } from './net';
+import { go, useRoom } from './net';
 import { KnockAnnounce } from './join';
 
 export const pad = (n: number) => String(n).padStart(2, '0');
@@ -185,7 +185,7 @@ export function MainDisplay({ v }: { v: View }) {
           initial={{ clipPath: 'inset(0 0 100% 0)', opacity: 0.4 }} animate={{ clipPath: 'inset(0 0 0% 0)', opacity: 1 }} exit={{ opacity: 0 }}
           transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}>
           {v.phase === 'lobby' && (
-            <div className="flex items-center justify-between gap-5">
+            <div className="flex flex-col @xl:flex-row items-start @xl:items-center justify-between gap-5">
               <Big l1="COMMUNICATION" l2="CHANNELS READY" />
               <div className="flex flex-col items-center gap-2 shrink-0">
                 <JoinQR url={`${location.origin}/${v.room}`} className="w-28 sm:w-36" />
@@ -316,7 +316,7 @@ export function ConsoleDevice({ v, online = true, words }: { v: View; online?: b
 export function ConsoleScreen({ room }: { room: string }) {
   const { view, online, error } = useRoom(room, 'console');
   useEventSounds(view);
-  if (error) return <Notice text={error} />;
+  if (error) return <Notice text={error} home />;
   if (!view) return <Notice text="ESTABLISHING CONNECTION" />;
   return (
     <main className="min-h-dvh p-3 sm:p-6 lg:p-10 max-w-[1500px] mx-auto">
@@ -329,12 +329,13 @@ export function ConsoleScreen({ room }: { room: string }) {
   );
 }
 
-export const Notice = ({ text, children }: { text: string; children?: React.ReactNode }) => (
+export const Notice = ({ text, children, home }: { text: string; children?: React.ReactNode; home?: boolean }) => (
   <main className="min-h-dvh grid place-items-center p-6">
     <div className="body p-6 w-full max-w-sm flex flex-col gap-4">
       <Wordmark className="h-6 text-char" />
       <div className="screen p-5 screen-text text-orange text-lg"><Ticker text={text} /></div>
       {children}
+      {home && <button type="button" className="label underline underline-offset-4 min-h-11" onClick={() => go('/')}>BACK TO HOME</button>}
     </div>
   </main>
 );

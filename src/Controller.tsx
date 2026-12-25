@@ -12,7 +12,7 @@ export function Seat({ room }: { room: string }) {
   const { view, online, error, token, join } = useRoom(room, 'seat');
   useEventSounds(view);
   if (!token) return <JoinForm room={room} join={join} error={error} />;
-  if (!view) return <Notice text={error ?? 'ESTABLISHING CONNECTION'} />;
+  if (!view) return <Notice text={error ?? 'ESTABLISHING CONNECTION'} home={!!error} />;
   return (
     <main className="min-h-dvh sm:p-6 lg:py-10">
       <Boot>{view.phase === 'lobby' ? <Lobby v={view} online={online} /> : <Controller v={view} online={online} />}</Boot>
